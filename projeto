@@ -1,0 +1,106 @@
+from datetime import datetime
+
+# SISTEMA DE MONITORAMENTO DE TENTATIVAS DE ACESSO
+# Projeto Integrador - Laboratorio de Programacao
+# Credenciais ficticias para fins educacionais.
+
+USUARIO_CORRETO = "admin"
+SENHA_CORRETA = "1234"
+LIMITE_TENTATIVAS = 3
+
+
+def registrar_atividade(historico, descricao):
+    """Adiciona uma atividade ao historico que fica na memoria."""
+    data_hora = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+    historico.append(data_hora + " - " + descricao)
+
+
+def verificar_credenciais(usuario, senha):
+    """Confere se o usuario e a senha informados estao corretos."""
+    return usuario == USUARIO_CORRETO and senha == SENHA_CORRETA
+
+
+def realizar_login(historico, tentativas):
+    """Solicita as credenciais e atualiza a quantidade de erros."""
+    usuario = input("Usuario: ")
+    senha = input("Senha: ")
+
+    if verificar_credenciais(usuario, senha):
+        print("\nAcesso permitido!")
+        registrar_atividade(historico, "Login realizado com sucesso")
+        tentativas = 0
+    else:
+        tentativas += 1
+        print("\nUsuario ou senha incorretos.")
+        print("Tentativa:", tentativas, "de", LIMITE_TENTATIVAS)
+        registrar_atividade(historico, "Tentativa de acesso incorreta")
+
+    return tentativas
+
+
+def bloquear_acesso(tentativas):
+    """Informa se o limite de tentativas foi atingido."""
+    return tentativas >= LIMITE_TENTATIVAS
+
+
+def consultar_relatorio(historico):
+    """Mostra as atividades registradas durante esta execucao."""
+    print("\n===== RELATORIO DE ATIVIDADES =====")
+
+    if len(historico) == 0:
+        print("Nenhuma atividade registrada.")
+    else:
+        for atividade in historico:
+            print(atividade)
+
+
+def mostrar_menu():
+    """Exibe as opcoes disponiveis."""
+    print("\n===== MONITORAMENTO DE ACESSOS =====")
+    print("1 - Realizar login")
+    print("2 - Consultar relatorio")
+    print("3 - Sair")
+
+
+def executar_sistema():
+    """Controla o funcionamento principal do programa."""
+    tentativas = 0
+    historico = []
+    acesso_bloqueado = False
+
+    print("=" * 42)
+    print(" SISTEMA DE MONITORAMENTO DE ACESSOS")
+    print("=" * 42)
+    print("Credenciais de teste: admin / 1234")
+
+    while True:
+        mostrar_menu()
+        opcao = input("Escolha uma opcao: ")
+
+        if opcao == "1":
+            if acesso_bloqueado:
+                print("\nAcesso bloqueado. Nao e possivel tentar novamente.")
+            else:
+                tentativas = realizar_login(historico, tentativas)
+
+                if bloquear_acesso(tentativas):
+                    acesso_bloqueado = True
+                    print("\nALERTA: limite de tentativas atingido!")
+                    registrar_atividade(
+                        historico,
+                        "Sistema bloqueou novas tentativas de login"
+                    )
+
+        elif opcao == "2":
+            consultar_relatorio(historico)
+
+        elif opcao == "3":
+            print("\nEncerrando o sistema...")
+            break
+
+        else:
+            print("\nOpcao invalida. Escolha 1, 2 ou 3.")
+
+
+# Inicia o programa.
+executar_sistema()
