@@ -1,106 +1,91 @@
+"""
+Sistema de Monitoramento e Detecção de Tentativas de Acesso Suspeitas
+ 
+    usuário: aluno
+    senha: python123
+"""
+
 from datetime import datetime
+import csv
+from pathlib import Path
 
-# SISTEMA DE MONITORAMENTO DE TENTATIVAS DE ACESSO
-# Projeto Integrador - Laboratorio de Programacao
-# Credenciais ficticias para fins educacionais.
-
-USUARIO_CORRETO = "admin"
-SENHA_CORRETA = "1234"
+USUARIO_CORRETO = "aluno"
+SENHA_CORRETA = "python123"
 LIMITE_TENTATIVAS = 3
+ARQUIVO_LOG = Path("registros_acesso.csv")
 
 
-def registrar_atividade(historico, descricao):
-    """Adiciona uma atividade ao historico que fica na memoria."""
-    data_hora = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
-    historico.append(data_hora + " - " + descricao)
+def registrar_evento(usuario, resultado, observacao):
+    """Salva uma tentativa com data, horário, usuário e resultado."""
+    existe = ARQUIVO_LOG.exists()
+
+    with ARQUIVO_LOG.open("a", newline="", encoding="utf-8") as arquivo:
+        escritor = csv.writer(arquivo)
+        if not existe:
+            escritor.writerow(["data_hora", "usuario", "resultado", "observacao"])
+
+        data_hora = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+        escritor.writerow([data_hora, usuario, resultado, observacao])
 
 
-def verificar_credenciais(usuario, senha):
-    """Confere se o usuario e a senha informados estao corretos."""
-    return usuario == USUARIO_CORRETO and senha == SENHA_CORRETA
+def mostrar_relatorio():
+    """Exibe os eventos que já foram registrados no arquivo CSV."""
+    if not ARQUIVO_LOG.exists():
+        print("\nAinda não existem registros.")
+        return
+
+    print("\n===== RELATÓRIO DE ACESSOS =====")
+    with ARQUIVO_LOG.open("r", newline="", encoding="utf-8") as arquivo:
+        leitor = csv.reader(arquivo)
+        for linha in leitor:
+            print(" | ".join(linha))
+    print("===== FIM DO RELATÓRIO =====")
 
 
-def realizar_login(historico, tentativas):
-    """Solicita as credenciais e atualiza a quantidade de erros."""
-    usuario = input("Usuario: ")
-    senha = input("Senha: ")
-
-    if verificar_credenciais(usuario, senha):
-        print("\nAcesso permitido!")
-        registrar_atividade(historico, "Login realizado com sucesso")
-        tentativas = 0
-    else:
-        tentativas += 1
-        print("\nUsuario ou senha incorretos.")
-        print("Tentativa:", tentativas, "de", LIMITE_TENTATIVAS)
-        registrar_atividade(historico, "Tentativa de acesso incorreta")
-
-    return tentativas
-
-
-def bloquear_acesso(tentativas):
-    """Informa se o limite de tentativas foi atingido."""
-    return tentativas >= LIMITE_TENTATIVAS
-
-
-def consultar_relatorio(historico):
-    """Mostra as atividades registradas durante esta execucao."""
-    print("\n===== RELATORIO DE ATIVIDADES =====")
-
-    if len(historico) == 0:
-        print("Nenhuma atividade registrada.")
-    else:
-        for atividade in historico:
-            print(atividade)
-
-
-def mostrar_menu():
-    """Exibe as opcoes disponiveis."""
-    print("\n===== MONITORAMENTO DE ACESSOS =====")
-    print("1 - Realizar login")
-    print("2 - Consultar relatorio")
-    print("3 - Sair")
-
-
-def executar_sistema():
-    """Controla o funcionamento principal do programa."""
+def realizar_login():
+    """Controla o login e bloqueia a sessão após três erros consecutivos."""
     tentativas = 0
-    historico = []
-    acesso_bloqueado = False
+    usuario_informado = ""
 
-    print("=" * 42)
-    print(" SISTEMA DE MONITORAMENTO DE ACESSOS")
-    print("=" * 42)
-    print("Credenciais de teste: admin / 1234")
+    while tentativas < LIMITE_TENTATIVAS:
+        print("\n===== SISTEMA DE MONITORAMENTO DE ACESSOS =====")
+        usuario_informado = input("Digite o usuário: ").strip()
+        senha_informada = input("Digite a senha: ")
 
+        if usuario_informado == USUARIO_CORRETO and senha_informada == SENHA_CORRETA:
+            print("\nAcesso permitido. Bem-vindo!")
+            registrar_evento(usuario_informado, "PERMITIDO", "Credenciais válidas")
+            return
+
+        tentativas += 1
+        restantes = LIMITE_TENTATIVAS - tentativas
+        print("\nUsuário ou senha incorretos.")
+        registrar_evento(usuario_informado, "NEGADO", f"Tentativa incorreta número {tentativas}")
+
+        if restantes > 0:
+            print(f"Tentativas restantes: {restantes}")
+
+    print("\nALERTA: limite de tentativas atingido. Acesso bloqueado nesta execução.")
+    registrar_evento(usuario_informado, "BLOQUEADO", "Limite de tentativas incorretas atingido")
+
+
+def main():
     while True:
-        mostrar_menu()
-        opcao = input("Escolha uma opcao: ")
+        print("\n1 - Realizar login")
+        print("2 - Consultar relatório")
+        print("3 - Sair")
+        opcao = input("Escolha uma opção: ").strip()
 
         if opcao == "1":
-            if acesso_bloqueado:
-                print("\nAcesso bloqueado. Nao e possivel tentar novamente.")
-            else:
-                tentativas = realizar_login(historico, tentativas)
-
-                if bloquear_acesso(tentativas):
-                    acesso_bloqueado = True
-                    print("\nALERTA: limite de tentativas atingido!")
-                    registrar_atividade(
-                        historico,
-                        "Sistema bloqueou novas tentativas de login"
-                    )
-
+            realizar_login()
         elif opcao == "2":
-            consultar_relatorio(historico)
-
+            mostrar_relatorio()
         elif opcao == "3":
-            print("\nEncerrando o sistema...")
+            print("Encerrando o sistema.")
             break
-
         else:
-            print("\nOpcao invalida. Escolha 1, 2 ou 3.")
+            print("Opção inválida. Escolha 1, 2 ou 3.")
 
 
-# Inicia o programa.
-executar_sistema()
+if __name__ == "__main__":
+    main()
